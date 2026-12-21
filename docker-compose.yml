@@ -1,0 +1,154 @@
+# foodpanda order saga on Temporal: local demo stack.
+#
+#   make up        build and start everything
+#   make down      stop (keeps data)    make reset   stop and delete data
+#
+# Credentials below are throwaway values for a local demo only.
+
+name: foodpanda-temporal-demo
+
+# Every worker runs the same image (all binaries, built once) and picks its
+# binary with `entrypoint`.
+x-go-service: &go-service
+  image: foodpanda-temporal-demo/app:local
+  build:
+    context: .
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+    temporal-namespace:
+      condition: service_completed_successfully
+
+x-go-env: &go-env
+  TEMPORAL_ADDRESS: temporal:7233
+  TEMPORAL_NAMESPACE: default
+  SIMULATED_WORK_MS: "400"
+
+services:
+  # ------------------------------------------------------------ infrastructure
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "15432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d foodpanda"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  temporal-schema:
+    image: temporalio/admin-tools:1.32.4
+    entrypoint: ["/bin/sh", "/scripts/setup-schema.sh"]
+    volumes:
+      - ./deploy/temporal:/scripts:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  temporal:
+    image: temporalio/server:1.32.4
+    environment:
+      DB: postgres12
+      DB_PORT: "5432"
+      POSTGRES_SEEDS: postgres
+      POSTGRES_USER: temporal
+      POSTGRES_PWD: temporal
+      DYNAMIC_CONFIG_FILE_PATH: /etc/temporal/dynamicconfig/dynamicconfig.yaml
+      LOG_LEVEL: warn
+      TEMPORAL_ALLOW_NO_AUTH: "true"
+    volumes:
+      - ./deploy/temporal/dynamicconfig.yaml:/etc/temporal/dynamicconfig/dynamicconfig.yaml:ro
+    ports:
+      - "7233:7233"
+    depends_on:
+      temporal-schema:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  temporal-namespace:
+    image: temporalio/admin-tools:1.32.4
+    entrypoint: ["/bin/sh", "/scripts/create-namespace.sh"]
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+    volumes:
+      - ./deploy/temporal:/scripts:ro
+    depends_on:
+      - temporal
+    restart: "no"
+
+  temporal-ui:
+    image: temporalio/ui:2.61.0
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_CORS_ORIGINS: http://localhost:8080
+    ports:
+      - "8080:8080"
+    depends_on:
+      - temporal
+    restart: unless-stopped
+
+  # ----------------------------------------------------------------- workers
+  orchestrator:
+    <<: *go-service
+    entrypoint: ["/app/orchestrator"]
+    # No database: the orchestrator only coordinates.
+    depends_on:
+      temporal-namespace:
+        condition: service_completed_successfully
+    environment:
+      <<: *go-env
+
+  order-svc:
+    <<: *go-service
+    entrypoint: ["/app/order"]
+    environment:
+      <<: *go-env
+      DATABASE_URL: postgres://order_svc:order_svc@postgres:5432/foodpanda?sslmode=disable
+
+  payment-svc:
+    <<: *go-service
+    entrypoint: ["/app/payment"]
+    environment:
+      <<: *go-env
+      DATABASE_URL: postgres://payment_svc:payment_svc@postgres:5432/foodpanda?sslmode=disable
+
+  delivery-svc:
+    <<: *go-service
+    entrypoint: ["/app/delivery"]
+    environment:
+      <<: *go-env
+      DATABASE_URL: postgres://delivery_svc:delivery_svc@postgres:5432/foodpanda?sslmode=disable
+
+  billing-svc:
+    <<: *go-service
+    entrypoint: ["/app/billing"]
+    environment:
+      <<: *go-env
+      DATABASE_URL: postgres://billing_svc:billing_svc@postgres:5432/foodpanda?sslmode=disable
+      BILLING_COMMISSION_BPS: "2000"
+
+  # ------------------------------------------------------------------- tools
+  # docker-compose run --rm foodctl order place
+  foodctl:
+    image: foodpanda-temporal-demo/app:local
+    build:
+      context: .
+    entrypoint: ["/app/foodctl"]
+    profiles: ["tools"]
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_NAMESPACE: default
+    depends_on:
+      - temporal
+
+volumes:
+  pgdata:

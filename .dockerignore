@@ -1,0 +1,5 @@
+bin/
+.git/
+.claude/
+*.md
+docker-compose.yml
