@@ -1,0 +1,75 @@
+.dockerignore
+  s_1f6f803c54febf::t_01e4b2cc128157 1-5
+.gitignore
+  s_1f6f803c54febf::t_626de554061ad0 1
+Dockerfile
+  s_1f6f803c54febf::t_09c6970ee1e2ab 1-20
+Makefile
+  s_1f6f803c54febf::t_4ef28458ed0d8f 1-50
+deploy/temporal/create-namespace.sh
+  s_1f6f803c54febf::t_e5ac9450c5ea63 1-18
+deploy/temporal/dynamicconfig.yaml
+  s_1f6f803c54febf::t_b6b5ccb41a0bf9 1-7
+deploy/temporal/setup-schema.sh
+  s_1f6f803c54febf::t_8afe0ec7989102 1-29
+docker-compose.yml
+  s_1f6f803c54febf::t_0d89cf4f1b2ceb 1-154
+go.mod
+  s_1f6f803c54febf::t_57613eef5b759e 1-39
+go.sum
+  s_1f6f803c54febf::t_c0ebd658a8fda0 1-132
+internal/contracts/contracts.go
+  s_1f6f803c54febf::t_7181d87c117eec 1-308
+internal/orderflow/workflow.go
+  s_1f6f803c54febf::t_f880add11a0704 1-353
+internal/platform/platform.go
+  s_1f6f803c54febf::t_4cdca8f14b420a 1-186
+scripts/demo-crash.sh
+  s_1f6f803c54febf::t_8e69f1c729c7d2 1-51
+scripts/demo-flaky.sh
+  s_1f6f803c54febf::t_fa1e7effa1559a 1-20
+scripts/demo-happy.sh
+  s_1f6f803c54febf::t_5f52bf8425ae07 1-23
+scripts/demo-no-rider.sh
+  s_1f6f803c54febf::t_be57998fa604c1 1-13
+scripts/demo-payment-decline.sh
+  s_1f6f803c54febf::t_1b44e5bb3d85e7 1-15
+scripts/lib.sh
+  s_1f6f803c54febf::t_86cf2fea566c11 1-71
+scripts/wait-ready.sh
+  s_1f6f803c54febf::t_ebb42116a8a5ca 1-14
+services/delivery/main.go
+  s_1f6f803c54febf::t_9afbce268833c1 1-187
+README.md
+  s_1f6f803c54febf::t_dc5d85f4105944 1-166
+cmd/foodctl/main.go
+  s_1f6f803c54febf::t_6c3b16741fa437 1-471
+db/init/01-init.sql
+  s_1f6f803c54febf::t_7140477756edd1 1-143
+internal/orderflow/workflow_test.go
+  s_1f6f803c54febf::t_60bd83456df024 1-380
+services/billing/main.go
+  s_1f6f803c54febf::t_92a25bbb52b8d0 1-127
+services/orchestrator/main.go
+  s_1f6f803c54febf::t_6a576c0ebf44f9 1-23
+services/order/main.go
+  s_1f6f803c54febf::t_36bcb1edc26ec0 1-111
+services/payment/main.go
+  s_1f6f803c54febf::t_e5e6a33800a485 1-218
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "f52722775f5b5f8c8509455b4af7083c3125bb8c",
+  "prompts": {},
+  "sessions": {
+    "s_1f6f803c54febf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4665f82-2778-4623-9d60-86ef9ef26779",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ta.viet <ta.viet@foodpanda.com>"
+    }
+  }
+}
