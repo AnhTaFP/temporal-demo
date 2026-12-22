@@ -4,7 +4,7 @@ IMAGE   := foodpanda-temporal-demo/app:local
 
 .DEFAULT_GOAL := help
 .PHONY: help up down reset image cli test logs ps psql \
-        demo-happy demo-decline demo-flaky demo-no-rider demo-crash
+        demo-happy demo-decline demo-flaky demo-no-rider demo-crash demo-refund-crash
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
@@ -48,3 +48,5 @@ demo-no-rider: cli ## Scenario: no rider in 60s → refund
 	@./scripts/demo-no-rider.sh
 demo-crash: cli ## Scenario: kill services mid-order → recovery
 	@./scripts/demo-crash.sh
+demo-refund-crash: cli ## Scenario: crash after the refund commits → no double refund
+	@./scripts/demo-refund-crash.sh

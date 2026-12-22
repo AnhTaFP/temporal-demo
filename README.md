@@ -71,6 +71,7 @@ Every script pauses between steps (press Enter). Run with `AUTO=1` to skip the p
 | `make demo-flaky` | Gateway times out twice, then succeeds | The `AuthorizePayment` activity shows attempts 1 to 3 in the UI. There is no retry code in the service. |
 | `make demo-no-rider` | No rider within **60s** → rider search cancelled → **payment refunded** → `NO_RIDER_FOUND` | The timer in the history, then the compensations running newest first. `RIDER_TIMEOUT=15s` shortens the wait. |
 | `make demo-crash` | Payment is stopped before authorization. Later the orchestrator is SIGKILLed while waiting for a rider, and a rider accepts while it is dead. | Nothing is lost: the queued activity runs when Payment returns, and the signal is processed when the orchestrator restarts and replays history |
+| `make demo-refund-crash` | No rider → refund compensation. payment-svc **exits right after the refund commits**, before Temporal gets the result. Docker restarts it and Temporal retries the refund. | Temporal runs activities **at least once**, so the refund runs twice. Attempt 2 sees `REFUNDED` and returns the existing refund: `gateway_attempts` shows `refunded` then `already_refunded`, and there is one refund. `RIDER_TIMEOUT` defaults to 15s here. |
 
 Every script ends by printing what each service stored in its own schema for that order.
 
@@ -81,6 +82,7 @@ bin/foodctl order place                              # happy path
 bin/foodctl order place --simulate payment_decline
 bin/foodctl order place --simulate payment_flaky
 bin/foodctl order place --simulate no_rider --watch
+bin/foodctl order place --simulate refund_crash --rider-timeout 15s --watch
 bin/foodctl order place --rider-timeout 5m --item "Laksa:1:890" --currency SGD
 
 bin/foodctl order status <order-id> [--watch] [--json]   # live state (Temporal query)
@@ -112,7 +114,7 @@ A failed order **fails the workflow** with a typed error (`PaymentFailed`, `NoRi
 
 ### Design choices
 
-- **Idempotent activities.** Temporal guarantees at-least-once execution, so every write is safe to repeat. IDs derive from the order ID (`AUTH-…`, `RFND-…`, `INV-…`) and unique constraints use `ON CONFLICT DO NOTHING`. Status changes are no-ops when the status is already set.
+- **Idempotent activities.** Temporal guarantees at-least-once execution, so every write is safe to repeat. IDs derive from the order ID (`AUTH-…`, `RFND-…`, `INV-…`) and unique constraints use `ON CONFLICT DO NOTHING`. Status changes are no-ops when the status is already set. Temporal knows when an activity has not reported a result, but not whether its database commit happened, so it retries; the activity must make that retry harmless. `make demo-refund-crash` shows this for the refund.
 - **Retryable vs non-retryable errors.** Infrastructure errors (database down, timeouts) are retried by Temporal. Business rejections (declined, invalid state) are non-retryable and drive compensation.
 - **Compensations use a disconnected context**, so they still run if the workflow is cancelled. A failed compensation is recorded, and the remaining ones still run.
 - **Data ownership.** Each service connects with its own Postgres role that can only use its own schema (`payment_svc` gets *permission denied* on `orders.*`).

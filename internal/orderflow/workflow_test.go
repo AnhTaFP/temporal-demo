@@ -23,6 +23,7 @@ type fakeServices struct {
 	mu        sync.Mutex
 	calls     []string
 	authorize func(ctx context.Context, req contracts.AuthorizePaymentRequest) (contracts.AuthorizePaymentResult, error)
+	refund    func(ctx context.Context, req contracts.RefundPaymentRequest) (contracts.RefundPaymentResult, error)
 }
 
 func (f *fakeServices) record(call string) {
@@ -60,8 +61,11 @@ func (f *fakeServices) CapturePayment(_ context.Context, _ contracts.CapturePaym
 	return nil
 }
 
-func (f *fakeServices) RefundPayment(_ context.Context, req contracts.RefundPaymentRequest) (contracts.RefundPaymentResult, error) {
+func (f *fakeServices) RefundPayment(ctx context.Context, req contracts.RefundPaymentRequest) (contracts.RefundPaymentResult, error) {
 	f.record("RefundPayment")
+	if f.refund != nil {
+		return f.refund(ctx, req)
+	}
 	return contracts.RefundPaymentResult{RefundID: "RFND-" + req.OrderID}, nil
 }
 
@@ -305,6 +309,34 @@ func (s *OrderWorkflowSuite) TestNoRiderWithin60Seconds() {
 	s.Equal(contracts.StatusNoRiderFound, st.Status)
 	s.Equal("RFND-ORD-TEST01", st.RefundID)
 	s.Equal([]string{"CancelDeliveryRequest", "RefundPayment", "UpdateOrderStatus → NO_RIDER_FOUND"}, st.Compensations)
+}
+
+// If payment-svc dies after the refund commits, Temporal sees no result and
+// runs the refund again. The workflow passes the scenario flag through and
+// still finishes with a single refund ID once a retry succeeds.
+func (s *OrderWorkflowSuite) TestRefundRetriedAfterLostResult() {
+	s.services.refund = func(ctx context.Context, req contracts.RefundPaymentRequest) (contracts.RefundPaymentResult, error) {
+		s.Equal(contracts.SimulateRefundCrash, req.Simulate)
+		if activity.GetInfo(ctx).Attempt == 1 {
+			return contracts.RefundPaymentResult{}, errors.New("worker lost before reporting the result")
+		}
+		return contracts.RefundPaymentResult{RefundID: "RFND-" + req.OrderID}, nil
+	}
+
+	s.env.ExecuteWorkflow(OrderWorkflow, order(contracts.SimulateRefundCrash))
+
+	s.Require().True(s.env.IsWorkflowCompleted())
+	s.Equal(contracts.ErrTypeNoRiderFound, s.workflowErrorType())
+	refunds := 0
+	for _, c := range s.services.Calls() {
+		if c == "RefundPayment" {
+			refunds++
+		}
+	}
+	s.Equal(2, refunds, "the refund activity runs again after the lost result")
+	st := s.queryState()
+	s.Equal(contracts.StatusNoRiderFound, st.Status)
+	s.Equal("RFND-ORD-TEST01", st.RefundID)
 }
 
 // A rider who accepts at 59s is in time.

@@ -68,6 +68,9 @@ const (
 	SimulatePaymentDecline = "payment_decline"
 	SimulatePaymentFlaky   = "payment_flaky"
 	SimulateNoRider        = "no_rider"
+	// SimulateRefundCrash is no_rider plus a crash: payment-svc exits right
+	// after committing the first refund attempt, before Temporal hears back.
+	SimulateRefundCrash = "refund_crash"
 )
 
 // FlakyPaymentFailures is how many attempts fail before the payment_flaky
@@ -75,7 +78,7 @@ const (
 const FlakyPaymentFailures = 2
 
 // ValidSimulations lists every accepted simulation flag.
-var ValidSimulations = []string{SimulateNone, SimulatePaymentDecline, SimulatePaymentFlaky, SimulateNoRider}
+var ValidSimulations = []string{SimulateNone, SimulatePaymentDecline, SimulatePaymentFlaky, SimulateNoRider, SimulateRefundCrash}
 
 // OrderStatus is the order's business status, owned by the Order service.
 type OrderStatus string
@@ -214,6 +217,7 @@ type RefundPaymentRequest struct {
 	OrderID         string `json:"orderId"`
 	AuthorizationID string `json:"authorizationId"`
 	Reason          string `json:"reason"`
+	Simulate        string `json:"simulate,omitempty"`
 }
 
 type RefundPaymentResult struct {

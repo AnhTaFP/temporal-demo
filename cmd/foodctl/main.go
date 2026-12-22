@@ -139,7 +139,7 @@ func placeCmd() *cobra.Command {
 	f.StringVar(&currency, "currency", platform.Env("DEMO_CURRENCY", "SGD"), "ISO 4217 currency code")
 	f.Int64Var(&deliveryFee, "delivery-fee", 299, "delivery fee in minor units")
 	f.StringArrayVar(&items, "item", nil, `line item as "name:qty:unitPriceMinor" (repeatable)`)
-	f.StringVar(&simulate, "simulate", "", "scenario: payment_decline | payment_flaky | no_rider")
+	f.StringVar(&simulate, "simulate", "", "scenario: payment_decline | payment_flaky | no_rider | refund_crash")
 	f.DurationVar(&riderTimeout, "rider-timeout", 0, "rider search window (default 60s)")
 	f.BoolVarP(&watch, "watch", "w", false, "follow the order until it finishes")
 	return cmd

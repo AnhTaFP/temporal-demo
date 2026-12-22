@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -148,12 +149,21 @@ func (a *Activities) CapturePayment(ctx context.Context, req contracts.CapturePa
 // RefundPayment is the compensation for AuthorizePayment: it releases the
 // hold, or refunds the charge if it was captured. Running it twice refunds
 // once.
+//
+// Temporal runs an activity at least once: if the worker dies after the
+// refund commits but before it reports back, Temporal retries it. The row
+// lock and the REFUNDED check make that retry a no-op. With simulate=
+// refund_crash the process exits right after the first commit to show this.
 func (a *Activities) RefundPayment(ctx context.Context, req contracts.RefundPaymentRequest) (contracts.RefundPaymentResult, error) {
 	log := activity.GetLogger(ctx)
+	attempt := activity.GetInfo(ctx).Attempt
 	if err := platform.SimulateWork(ctx); err != nil {
 		return contracts.RefundPaymentResult{}, err
 	}
-	var result contracts.RefundPaymentResult
+	var (
+		result   contracts.RefundPaymentResult
+		refunded bool
+	)
 	err := pgx.BeginFunc(ctx, a.db, func(tx pgx.Tx) error {
 		var (
 			status string
@@ -171,7 +181,8 @@ func (a *Activities) RefundPayment(ctx context.Context, req contracts.RefundPaym
 		result = contracts.RefundPaymentResult{RefundID: refundID(req.OrderID), Amount: amount}
 		switch status {
 		case statusRefunded:
-			log.Info("payment already refunded", "orderId", req.OrderID)
+			log.Info("payment already refunded, returning existing refund", "orderId", req.OrderID)
+			a.recordAttemptTx(ctx, tx, req.OrderID, "refund", attempt, "already_refunded")
 			return nil
 		case statusDeclined:
 			log.Info("payment was declined, nothing to refund", "orderId", req.OrderID)
@@ -189,11 +200,28 @@ func (a *Activities) RefundPayment(ctx context.Context, req contracts.RefundPaym
 			req.AuthorizationID, statusRefunded); err != nil {
 			return fmt.Errorf("mark refunded: %w", err)
 		}
-		a.recordAttemptTx(ctx, tx, req.OrderID, "refund", activity.GetInfo(ctx).Attempt, "refunded")
-		log.Info("payment refunded", "orderId", req.OrderID, "refundId", result.RefundID, "amount", amount.String(), "reason", req.Reason)
+		a.recordAttemptTx(ctx, tx, req.OrderID, "refund", attempt, "refunded")
+		refunded = true
 		return nil
 	})
-	return result, err
+	if err != nil {
+		return result, err
+	}
+	if refunded {
+		log.Info("payment refunded", "orderId", req.OrderID, "refundId", result.RefundID, "amount", result.Amount.String(),
+			"reason", req.Reason)
+		if req.Simulate == contracts.SimulateRefundCrash && attempt == 1 {
+			crashAfterCommit(log, req.OrderID)
+		}
+	}
+	return result, nil
+}
+
+// crashAfterCommit kills the process the way an OOM kill or a node failure
+// would: the refund is committed, but Temporal never gets the result.
+func crashAfterCommit(log interface{ Error(string, ...interface{}) }, orderID string) {
+	log.Error("SIMULATED CRASH: refund committed, exiting before reporting to Temporal", "orderId", orderID)
+	os.Exit(1)
 }
 
 func declined(orderID string) error {

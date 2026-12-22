@@ -190,7 +190,7 @@ func OrderWorkflow(ctx workflow.Context, in contracts.PlaceOrderInput) (contract
 			var refund contracts.RefundPaymentResult
 			actx := activityCtx(ctx, contracts.PaymentTaskQueue, "Refund "+total.String(), retryForever)
 			err := workflow.ExecuteActivity(actx, contracts.ActivityRefundPayment, contracts.RefundPaymentRequest{
-				OrderID: in.OrderID, AuthorizationID: auth.AuthorizationID, Reason: f.reason,
+				OrderID: in.OrderID, AuthorizationID: auth.AuthorizationID, Reason: f.reason, Simulate: in.Simulate,
 			}).Get(ctx, &refund)
 			st.RefundID = refund.RefundID
 			return err
