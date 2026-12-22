@@ -270,7 +270,7 @@ func queryStatus(ctx context.Context, c client.Client, orderID string) (contract
 		switch {
 		case errors.As(err, &nf):
 			return st, fmt.Errorf("order %s not found", orderID)
-		case errors.Is(err, context.DeadlineExceeded) || isDeadline(err):
+		case workerUnavailable(err):
 			return st, errNoWorker
 		}
 		return st, fmt.Errorf("query status: %w", err)
@@ -278,9 +278,28 @@ func queryStatus(ctx context.Context, c client.Client, orderID string) (contract
 	return st, val.Get(&st)
 }
 
-func isDeadline(err error) bool {
-	var de *serviceerror.DeadlineExceeded
-	return errors.As(err, &de)
+// workerUnavailable reports whether a query failed because no worker picked
+// it up. The server answers this in one of two ways:
+//   - it waits until the client's deadline: DeadlineExceeded;
+//   - shortly before the deadline, if no worker has polled the task queue's
+//     root partition within matching.queryPollerUnavailableWindow (20s by
+//     default), it fails early with FailedPrecondition "no poller seen for
+//     task queue recently, worker may be down".
+//
+// Which one you get depends on the partition the query lands on and when it
+// was last polled.
+func workerUnavailable(err error) bool {
+	var (
+		de *serviceerror.DeadlineExceeded
+		fp *serviceerror.FailedPrecondition
+	)
+	switch {
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &de):
+		return true
+	case errors.As(err, &fp):
+		return strings.Contains(fp.Message, "no poller")
+	}
+	return false
 }
 
 func describe(ctx context.Context, c client.Client, orderID string) (enumspb.WorkflowExecutionStatus, error) {
