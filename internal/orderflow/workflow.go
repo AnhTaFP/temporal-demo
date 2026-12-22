@@ -14,7 +14,7 @@ import (
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 
-	"github.com/foodpanda-demo/temporal-order-saga/internal/contracts"
+	"github.com/AnhTaFP/temporal-demo/internal/contracts"
 )
 
 // Retry policies.

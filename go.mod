@@ -1,4 +1,4 @@
-module github.com/foodpanda-demo/temporal-order-saga
+module github.com/AnhTaFP/temporal-demo
 
 go 1.27.4
 

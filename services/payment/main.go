@@ -16,8 +16,8 @@ import (
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/worker"
 
-	"github.com/foodpanda-demo/temporal-order-saga/internal/contracts"
-	"github.com/foodpanda-demo/temporal-order-saga/internal/platform"
+	"github.com/AnhTaFP/temporal-demo/internal/contracts"
+	"github.com/AnhTaFP/temporal-demo/internal/platform"
 )
 
 func main() {

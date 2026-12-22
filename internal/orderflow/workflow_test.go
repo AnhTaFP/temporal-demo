@@ -13,7 +13,7 @@ import (
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/testsuite"
 
-	"github.com/foodpanda-demo/temporal-order-saga/internal/contracts"
+	"github.com/AnhTaFP/temporal-demo/internal/contracts"
 )
 
 // fakeServices stands in for the four services. Each activity records its
