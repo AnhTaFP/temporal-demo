@@ -1,0 +1,44 @@
+internal/orderflow/workflow.go
+  s_1f6f803c54febf::t_2f0a1db783b4e3 193
+cmd/foodctl/main.go
+  s_1f6f803c54febf::t_2f0a1db783b4e3 142
+scripts/demo-refund-crash.sh
+  s_1f6f803c54febf::t_fc23aeef05ed97 45
+  s_1f6f803c54febf::t_d7f22985d02da2 1-12,14-44,46-60
+  s_1f6f803c54febf::t_8fc9363da31162 13
+scripts/wait-ready.sh
+  s_1f6f803c54febf::t_8e280f9002ab8c 4-6,10,13
+Makefile
+  s_1f6f803c54febf::t_7c261650cae765 7,51-52
+internal/contracts/contracts.go
+  s_1f6f803c54febf::t_2f0a1db783b4e3 71-73,81,220
+services/payment/main.go
+  s_1f6f803c54febf::t_354938833127fe 11,152-156,159,163-166,185,203-204,207-211,213-224
+  s_1f6f803c54febf::t_fc23aeef05ed97 184,212
+internal/orderflow/workflow_test.go
+  s_1f6f803c54febf::t_dff4736fbf2139 26,64,66-68,314-339
+  s_1f6f803c54febf::t_d4180e21922b62 340-341
+README.md
+  s_1f6f803c54febf::t_7c261650cae765 74,85,117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "ba4684aac26550328506f0a7f0416028d4f46773",
+  "prompts": {},
+  "humans": {
+    "h_d118dc01ea3943": {
+      "author": "ta.viet <ta.viet@foodpanda.com>"
+    }
+  },
+  "sessions": {
+    "s_1f6f803c54febf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4665f82-2778-4623-9d60-86ef9ef26779",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "ta.viet <ta.viet@foodpanda.com>"
+    }
+  }
+}
