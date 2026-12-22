@@ -1,0 +1,14 @@
+.gitignore
+  h_d118dc01ea3943 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.6",
+  "base_commit_sha": "9533cfca9dfecca5d0f6ab5f6b3ec1654443223d",
+  "prompts": {},
+  "humans": {
+    "h_d118dc01ea3943": {
+      "author": "ta.viet <ta.viet@foodpanda.com>"
+    }
+  }
+}
